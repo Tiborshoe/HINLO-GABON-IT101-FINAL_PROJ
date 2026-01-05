@@ -312,3 +312,132 @@ window.BortechsAuth = {
   getCurrentUser: () => userSession.currentUser,
   isLoggedIn: () => userSession.isLoggedIn()
 };
+
+// ==========================================
+// SHOPPING CART LOGIC
+// ==========================================
+
+// State
+let cart = [];
+
+// DOM Elements
+const cartBtn = document.getElementById("cartBtn");
+const cartModal = document.querySelector(".cartModal");
+const closeCartBtn = document.querySelector(".closeCart");
+const addCartBtn = document.querySelector(".addCartBtn");
+const cartItemsContainer = document.querySelector(".cartItems");
+const totalElement = document.querySelector(".totalPrice");
+const cartBadge = document.querySelector(".cartBadge");
+const checkoutBtn = document.querySelector(".checkoutBtn");
+
+// 1. Toggle Cart Modal
+cartBtn.addEventListener("click", () => {
+    cartModal.classList.add("active");
+});
+
+closeCartBtn.addEventListener("click", () => {
+    cartModal.classList.remove("active");
+});
+
+// 2. Add to Cart Functionality
+addCartBtn.addEventListener("click", () => {
+    // Get current product details
+    // Note: choosenProduct is already defined in your existing code
+    // We also need to grab the CURRENTLY displayed image in case color changed
+    const currentImgSrc = document.querySelector(".productImg").src;
+    
+    const productToAdd = {
+        id: choosenProduct.id,
+        title: choosenProduct.title,
+        price: choosenProduct.price,
+        img: currentImgSrc, // Use the currently displayed image (specific color)
+        quantity: 1
+    };
+
+    // Check if item already exists in cart
+    const existingItem = cart.find(item => item.id === productToAdd.id && item.img === productToAdd.img);
+
+    if (existingItem) {
+        existingItem.quantity++;
+    } else {
+        cart.push(productToAdd);
+    }
+
+    renderCart();
+    cartModal.classList.add("active"); // Open cart to show user
+});
+
+// 3. Render Cart UI
+function renderCart() {
+    cartItemsContainer.innerHTML = "";
+    let totalPrice = 0;
+    let totalItems = 0;
+
+    if (cart.length === 0) {
+        cartItemsContainer.innerHTML = '<div class="emptyCartMsg">Your cart is empty.</div>';
+    } else {
+        cart.forEach((item, index) => {
+            totalPrice += item.price * item.quantity;
+            totalItems += item.quantity;
+
+            const cartItem = document.createElement("div");
+            cartItem.classList.add("cartItem");
+            
+            cartItem.innerHTML = `
+                <img src="${item.img}" alt="" class="cartItemImg">
+                <div class="cartItemDetails">
+                    <span class="cartItemTitle">${item.title}</span>
+                    <span class="cartItemPrice">₱${item.price.toLocaleString()}</span>
+                    <div class="cartItemQuantity">
+                        <button class="qtyBtn" onclick="updateQuantity(${index}, -1)">-</button>
+                        <span>${item.quantity}</span>
+                        <button class="qtyBtn" onclick="updateQuantity(${index}, 1)">+</button>
+                    </div>
+                </div>
+                <div class="removeBtn" onclick="removeFromCart(${index})">
+                    <i class="fa-solid fa-trash"></i> X
+                </div>
+            `;
+            cartItemsContainer.appendChild(cartItem);
+        });
+    }
+
+    // Update Totals
+    totalElement.textContent = "₱" + totalPrice.toLocaleString();
+    cartBadge.textContent = totalItems;
+}
+
+// 4. Update Quantity (Global functions needed for inline HTML onclicks)
+window.updateQuantity = function(index, change) {
+    if (cart[index].quantity + change > 0) {
+        cart[index].quantity += change;
+    } else {
+        // Optional: Remove if quantity goes to 0
+        // cart.splice(index, 1);
+    }
+    renderCart();
+};
+
+// 5. Remove Item
+window.removeFromCart = function(index) {
+    cart.splice(index, 1);
+    renderCart();
+};
+
+// 6. Checkout Logic
+checkoutBtn.addEventListener("click", () => {
+    if(cart.length === 0) {
+        alert("Your cart is empty!");
+        return;
+    }
+    // Close cart
+    cartModal.classList.remove("active");
+    // Open the existing Payment Modal (defined in your original code)
+    document.querySelector(".payment").style.display = "flex";
+});
+
+// Update the existing "Buy Now" button to simply open payment (as it did before)
+// But using the class selector since we might have changed HTML
+document.querySelector("#buyNowBtn").addEventListener("click", () => {
+    document.querySelector(".payment").style.display = "flex";
+});
